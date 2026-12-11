@@ -119,7 +119,7 @@ REPO_SCRIPT_OVERRIDE="${repoScript}"
 RUNNING_COORDINATOR_SCRIPT="${runningScript}"
 log() { echo "[ts] $1" | tee -a "$LOG_FILE" >/dev/null; }
 pm2() { echo "pm2 $*" >> "$PM2_LOG"; }
-${fnBody.replace('local REPO_SCRIPT="$APP_DIR/agent-coordinator.sh"', 'local REPO_SCRIPT="$REPO_SCRIPT_OVERRIDE"')}
+${fnBody.replace('local REPO_SCRIPT="$HARNESS_DIR/agent-coordinator.sh"', 'local REPO_SCRIPT="$REPO_SCRIPT_OVERRIDE"')}
 install_running_coordinator_script
 echo "RC=$?"
 `
@@ -205,7 +205,7 @@ RUNNING_COORDINATOR_SCRIPT="${runningScript}"
 log() { echo "[ts] $1" | tee -a "$LOG_FILE" >/dev/null; }
 pm2() { echo "pm2 $*" >> "$PM2_LOG"; }
 mv() { return 1; }
-${fnBody.replace('local REPO_SCRIPT="$APP_DIR/agent-coordinator.sh"', 'local REPO_SCRIPT="$REPO_SCRIPT_OVERRIDE"')}
+${fnBody.replace('local REPO_SCRIPT="$HARNESS_DIR/agent-coordinator.sh"', 'local REPO_SCRIPT="$REPO_SCRIPT_OVERRIDE"')}
 install_running_coordinator_script
 echo "RC=$?"
 `
@@ -238,7 +238,7 @@ REPO_SCRIPT_OVERRIDE="${repoScript}"
 RUNNING_COORDINATOR_SCRIPT="${runningScript}"
 log() { :; }
 pm2() { echo "pm2 $*" >> "$PM2_LOG"; }
-${fnBody.replace('local REPO_SCRIPT="$APP_DIR/agent-coordinator.sh"', 'local REPO_SCRIPT="$REPO_SCRIPT_OVERRIDE"')}
+${fnBody.replace('local REPO_SCRIPT="$HARNESS_DIR/agent-coordinator.sh"', 'local REPO_SCRIPT="$REPO_SCRIPT_OVERRIDE"')}
 install_running_coordinator_script
 echo "RC=$?"
 `

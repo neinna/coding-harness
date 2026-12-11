@@ -1,6 +1,8 @@
 #!/bin/bash
 
-# AdmitDay autonomous coding agent coordinator.
+# coding-harness: a guarded autonomous coding agent.
+# Runs against one app repo (AdmitDay by default: GITHUB_REPO and APP_DIR).
+#
 # Polls GitHub for open issues labeled "agent-ok", runs a Claude agent per issue
 # on a branch, verifies with npm test + npm run build, has an independent
 # reviewer approve the diff, and opens a PR. On a clean approval it enables
@@ -31,7 +33,11 @@ export LANGFUSE_PUBLIC_KEY LANGFUSE_SECRET_KEY LANGFUSE_HOST
 # app checkout holds no secrets: /home/agent/app/.env.local was removed on
 # 2026-09-18 after the agent read it and wrote placeholder keys into it.
 
-APP_DIR="/home/agent/app"
+# APP_DIR is the checkout of the app the agent builds (AdmitDay). HARNESS_DIR is
+# this repo's own checkout, which self-update pulls from. Keep them separate:
+# the agent works on task branches in APP_DIR and never touches HARNESS_DIR.
+APP_DIR="${APP_DIR:-/home/agent/app}"
+HARNESS_DIR="${HARNESS_DIR:-/home/agent/coding-harness}"
 LOG_FILE="/home/agent/agent-coordinator.log"
 OFFSET_FILE="/home/agent/.tg_offset"
 TRIGGER_LABEL="agent-ok"
@@ -60,7 +66,7 @@ CLAUDE_TRIAGE_MAX_USD="${CLAUDE_TRIAGE_MAX_USD:-0.50}"
 REVIEW_DIFF_MAX_BYTES="${REVIEW_DIFF_MAX_BYTES:-60000}"
 # Changes to these paths always go to a human, whatever the reviewer says.
 CONTROL_FILES_PATTERN='^(agent-coordinator\.sh|AGENTS\.md|\.github/|vercel\.json|next\.config\.js|proxy\.ts|jest\.config\.js|eslint\.config\.mjs|tsconfig\.json|package\.json|package-lock\.json|scripts/merge-gate\.sh|scripts/vps-|__tests__/coordinator-|lib/db)'
-LF_TRACE_SCRIPT="${APP_DIR}/scripts/langfuse_trace.py"
+LF_TRACE_SCRIPT="${HARNESS_DIR}/scripts/langfuse_trace.py"
 LF_TRACE_PYTHON="${LF_TRACE_PYTHON:-/home/agent/.venvs/agent-observability/bin/python}"
 RUN_METADATA_DIR="/home/agent/agent-run-metadata"
 LF_RUN_FILE=""
@@ -101,7 +107,7 @@ self_update_from_main() {
 
   (
     flock -n 9 || exit 0
-    cd "$APP_DIR" || exit 0
+    cd "$HARNESS_DIR" || exit 0
 
     local BRANCH
     BRANCH=$(git branch --show-current 2>/dev/null || echo "")
@@ -132,7 +138,7 @@ self_update_from_main() {
       log "Self-update: fetch failed"
     fi
 
-    # The pull above only advances the checked-out repo at $APP_DIR; nothing
+    # The pull above only advances the checked-out repo at $HARNESS_DIR; nothing
     # yet installs its agent-coordinator.sh over the copy PM2 actually runs
     # at /home/agent/agent-coordinator.sh. Run this comparison on every
     # check, not only right after a successful pull, so a running copy that
@@ -148,7 +154,7 @@ self_update_from_main() {
   return 0
 }
 
-# install_running_coordinator_script: compare $APP_DIR/agent-coordinator.sh
+# install_running_coordinator_script: compare $HARNESS_DIR/agent-coordinator.sh
 # (the repo's copy, possibly just fast-forwarded to origin/main) against
 # /home/agent/agent-coordinator.sh (the copy PM2 actually runs). If their
 # contents differ, stage the repo's copy in a temp file in the same
@@ -161,7 +167,7 @@ self_update_from_main() {
 # and kicked off a PM2 restart, 0 otherwise (including when a candidate
 # fails `bash -n`, in which case the running script is left untouched).
 install_running_coordinator_script() {
-  local REPO_SCRIPT="$APP_DIR/agent-coordinator.sh"
+  local REPO_SCRIPT="$HARNESS_DIR/agent-coordinator.sh"
   local RUNNING_SCRIPT="$RUNNING_COORDINATOR_SCRIPT"
 
   [ -f "$REPO_SCRIPT" ] || return 0

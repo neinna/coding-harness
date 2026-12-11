@@ -5,7 +5,6 @@ const coordinator = fs.readFileSync(
   path.join(__dirname, '..', 'agent-coordinator.sh'),
   'utf-8'
 )
-const agentsMd = fs.readFileSync(path.join(__dirname, '..', 'AGENTS.md'), 'utf-8')
 
 function between(src: string, start: string, end: string): string {
   const i = src.indexOf(start)
@@ -78,12 +77,5 @@ describe('reviewer prompt', () => {
 describe('rejection reasons are kept', () => {
   it('logs the reviewer verdict line when it rejects an attempt', () => {
     expect(coordinator).toContain("grep -m1 'VERDICT: REJECT'")
-  })
-})
-
-describe('AGENTS.md', () => {
-  it('has a use-what-already-exists section naming the existing stack', () => {
-    expect(agentsMd).toContain('## Use What Already Exists')
-    expect(agentsMd).toContain('Vercel Postgres')
   })
 })

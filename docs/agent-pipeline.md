@@ -1,4 +1,4 @@
-# AdmitDay Agent Pipeline
+# Agent Pipeline
 
 AdmitDay is built with a guarded autonomous coding workflow that runs on a DigitalOcean VPS. The goal is not to let an agent do anything it wants; the goal is to make small, reviewable changes move through a repeatable system with objective checks.
 
