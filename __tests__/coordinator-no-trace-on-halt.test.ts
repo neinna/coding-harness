@@ -3,7 +3,7 @@ import os from 'os'
 import path from 'path'
 import { execFileSync } from 'child_process'
 
-// ── agent-coordinator.sh: don't trace runs where the model was never called
+// ── coding-harness.sh: don't trace runs where the model was never called
 // (issue #318) ────────────────────────────────────────────────────────────
 // Observed 2026-09-22: on one day Langfuse recorded 62 zero-cost "agent-run"
 // traces with outcome provider-unavailable against 11 real runs. Each no-op
@@ -18,7 +18,7 @@ import { execFileSync } from 'child_process'
 // Every run where the model WAS called — including failures and budget
 // exhaustion — must keep tracing, since that is real spend.
 
-const coordinatorPath = path.join(__dirname, '../agent-coordinator.sh')
+const coordinatorPath = path.join(__dirname, '../coding-harness.sh')
 const coordinatorSource = fs.readFileSync(coordinatorPath, 'utf-8')
 
 function extractFunction(name: string): string {
@@ -44,7 +44,7 @@ function runAgentBody(): string {
   return body
 }
 
-describe('agent-coordinator.sh: source checks on which branches trace', () => {
+describe('coding-harness.sh: source checks on which branches trace', () => {
   it('defines lf_discard, which drops the run buffer without invoking the trace script', () => {
     const fn = extractFunction('lf_discard')
     expect(fn).not.toContain('LF_TRACE_SCRIPT')

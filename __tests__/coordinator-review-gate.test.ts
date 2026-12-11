@@ -3,7 +3,7 @@ import os from 'os'
 import path from 'path'
 import { execFileSync } from 'child_process'
 
-// ── agent-coordinator.sh: review gate ───────────────────────────────────────
+// ── coding-harness.sh: review gate ───────────────────────────────────────
 // Three gaps in review_change, fixed together:
 // 1. The diff was cut at 60,000 bytes and still labelled "the complete diff",
 //    so a large change could be approved on a partial view and auto-merge.
@@ -17,7 +17,7 @@ import { execFileSync } from 'child_process'
 //    lost in the subshell and the run record said "not-run". It is now
 //    called directly and sets REVIEW_TEXT / REVIEWER_RESULT in the caller.
 
-const coordinatorPath = path.join(__dirname, '../agent-coordinator.sh')
+const coordinatorPath = path.join(__dirname, '../coding-harness.sh')
 const coordinatorSource = fs.readFileSync(coordinatorPath, 'utf-8')
 
 function extractFunction(name: string): string {

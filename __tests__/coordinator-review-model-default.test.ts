@@ -4,7 +4,7 @@ import path from 'path'
 
 describe('coordinator default models', () => {
   it('reviews with a different model from the implementer when unset', () => {
-    const source = readFileSync(path.join(__dirname, '..', 'agent-coordinator.sh'), 'utf8')
+    const source = readFileSync(path.join(__dirname, '..', 'coding-harness.sh'), 'utf8')
     const lines = source
       .split('\n')
       .filter((l) => l.startsWith('CLAUDE_IMPLEMENT_MODEL=') || l.startsWith('CLAUDE_REVIEW_MODEL='))

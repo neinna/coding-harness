@@ -8,8 +8,8 @@ import path from 'path'
 // latency/count chart. The sweep must name its traces "agent-reconcile";
 // real issue runs must keep "agent-run".
 
-describe('agent-coordinator.sh: reconcile sweep names its trace agent-reconcile', () => {
-  const src = fs.readFileSync(path.join(__dirname, '../agent-coordinator.sh'), 'utf-8')
+describe('coding-harness.sh: reconcile sweep names its trace agent-reconcile', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../coding-harness.sh'), 'utf-8')
 
   it('passes "agent-reconcile" as the trace name from reconcile_open_prs', () => {
     const fnStart = src.indexOf('reconcile_open_prs() {')

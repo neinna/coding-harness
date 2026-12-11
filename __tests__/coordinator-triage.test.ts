@@ -3,7 +3,7 @@ import os from 'os'
 import path from 'path'
 import { execFileSync } from 'child_process'
 
-// ── agent-coordinator.sh: triage every agent-stuck issue (issue #214) ───────
+// ── coding-harness.sh: triage every agent-stuck issue (issue #214) ───────
 // On 2026-09-17 two stuck issues needed diagnosis, not retries: #194 ran out
 // of budget with the work mostly written (should have been resumed from its
 // branch) and #162 failed four times because it contradicted the PRD and
@@ -18,7 +18,7 @@ import { execFileSync } from 'child_process'
 // verdict) posts nothing and never touches labels; (4) all three call sites
 // invoke run_triage right after labeling agent-stuck.
 
-const coordinatorPath = path.join(__dirname, '../agent-coordinator.sh')
+const coordinatorPath = path.join(__dirname, '../coding-harness.sh')
 const coordinatorSource = fs.readFileSync(coordinatorPath, 'utf-8')
 
 function extractFunction(name: string): string {
@@ -44,7 +44,7 @@ function runAgentBody(): string {
   return body
 }
 
-describe('agent-coordinator.sh: triage source checks', () => {
+describe('coding-harness.sh: triage source checks', () => {
   it('has its own budget variable, defaulting to 0.50', () => {
     expect(coordinatorSource).toMatch(/CLAUDE_TRIAGE_MAX_USD="\$\{CLAUDE_TRIAGE_MAX_USD:-0\.50\}"/)
   })
@@ -94,7 +94,7 @@ describe('agent-coordinator.sh: triage source checks', () => {
   })
 })
 
-describe('agent-coordinator.sh: all three agent-stuck sites call run_triage', () => {
+describe('coding-harness.sh: all three agent-stuck sites call run_triage', () => {
   it('budget-exhausted site triages right after labeling agent-stuck', () => {
     const body = runAgentBody()
     const start = body.indexOf('claude_budget_exhausted "$CLAUDE_OUT"')

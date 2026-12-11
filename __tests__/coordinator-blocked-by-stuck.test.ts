@@ -2,7 +2,7 @@ import fs from 'fs'
 import path from 'path'
 import { execFileSync } from 'child_process'
 
-// ── agent-coordinator.sh: agent-stuck blocker breaks the dependency deadlock (issue #429) ──
+// ── coding-harness.sh: agent-stuck blocker breaks the dependency deadlock (issue #429) ──
 // The "Blocked by #N" gate (see coordinator-blocked-by.test.ts) leaves a
 // blocked issue "agent-ok" so it becomes eligible again once its blocker
 // closes. That is correct when the blocker is merely open, but an
@@ -12,8 +12,8 @@ import { execFileSync } from 'child_process'
 // handled once — relabel to "blocked" and comment — instead of polled
 // forever, while a merely-open blocker is still left completely untouched.
 
-describe('agent-coordinator.sh dependency gate: agent-stuck blocker', () => {
-  const coordinatorSource = fs.readFileSync(path.join(__dirname, '../agent-coordinator.sh'), 'utf-8')
+describe('coding-harness.sh dependency gate: agent-stuck blocker', () => {
+  const coordinatorSource = fs.readFileSync(path.join(__dirname, '../coding-harness.sh'), 'utf-8')
 
   it('defines a helper that checks whether the blocker issue carries the agent-stuck label', () => {
     expect(coordinatorSource).toContain('blocker_is_agent_stuck()')

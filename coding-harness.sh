@@ -38,7 +38,7 @@ export LANGFUSE_PUBLIC_KEY LANGFUSE_SECRET_KEY LANGFUSE_HOST
 # the agent works on task branches in APP_DIR and never touches HARNESS_DIR.
 APP_DIR="${APP_DIR:-/home/agent/app}"
 HARNESS_DIR="${HARNESS_DIR:-/home/agent/coding-harness}"
-LOG_FILE="/home/agent/agent-coordinator.log"
+LOG_FILE="/home/agent/coding-harness.log"
 OFFSET_FILE="/home/agent/.tg_offset"
 TRIGGER_LABEL="agent-ok"
 CLAUDE_TIMEOUT=1800
@@ -65,17 +65,17 @@ CLAUDE_PLANNER_MAX_USD="${CLAUDE_PLANNER_MAX_USD:-0.50}"
 CLAUDE_TRIAGE_MAX_USD="${CLAUDE_TRIAGE_MAX_USD:-0.50}"
 REVIEW_DIFF_MAX_BYTES="${REVIEW_DIFF_MAX_BYTES:-60000}"
 # Changes to these paths always go to a human, whatever the reviewer says.
-CONTROL_FILES_PATTERN='^(agent-coordinator\.sh|AGENTS\.md|\.github/|vercel\.json|next\.config\.js|proxy\.ts|jest\.config\.js|eslint\.config\.mjs|tsconfig\.json|package\.json|package-lock\.json|scripts/merge-gate\.sh|scripts/vps-|__tests__/coordinator-|lib/db)'
+CONTROL_FILES_PATTERN='^(coding-harness\.sh|AGENTS\.md|\.github/|vercel\.json|next\.config\.js|proxy\.ts|jest\.config\.js|eslint\.config\.mjs|tsconfig\.json|package\.json|package-lock\.json|scripts/merge-gate\.sh|scripts/vps-|__tests__/coordinator-|lib/db)'
 LF_TRACE_SCRIPT="${HARNESS_DIR}/scripts/langfuse_trace.py"
 LF_TRACE_PYTHON="${LF_TRACE_PYTHON:-/home/agent/.venvs/agent-observability/bin/python}"
 RUN_METADATA_DIR="/home/agent/agent-run-metadata"
 LF_RUN_FILE=""
 SELF_UPDATE_INTERVAL_SECONDS="${SELF_UPDATE_INTERVAL_SECONDS:-300}"
-SELF_UPDATE_STAMP="/tmp/agent-coordinator-self-update.last"
-SELF_UPDATE_LOCK="/tmp/agent-coordinator-self-update.lock"
+SELF_UPDATE_STAMP="/tmp/coding-harness-self-update.last"
+SELF_UPDATE_LOCK="/tmp/coding-harness-self-update.lock"
 RECONCILE_INTERVAL_SECONDS="${RECONCILE_INTERVAL_SECONDS:-1800}"
-RECONCILE_STAMP="/tmp/agent-coordinator-reconcile.last"
-RUNNING_COORDINATOR_SCRIPT="${RUNNING_COORDINATOR_SCRIPT:-/home/agent/agent-coordinator.sh}"
+RECONCILE_STAMP="/tmp/coding-harness-reconcile.last"
+RUNNING_COORDINATOR_SCRIPT="${RUNNING_COORDINATOR_SCRIPT:-/home/agent/coding-harness.sh}"
 BUILD_CACHE_MIN_FREE_MB="${BUILD_CACHE_MIN_FREE_MB:-2048}"
 
 # env_fingerprint: one hash over every secrets file the agent must never
@@ -139,8 +139,8 @@ self_update_from_main() {
     fi
 
     # The pull above only advances the checked-out repo at $HARNESS_DIR; nothing
-    # yet installs its agent-coordinator.sh over the copy PM2 actually runs
-    # at /home/agent/agent-coordinator.sh. Run this comparison on every
+    # yet installs its coding-harness.sh over the copy PM2 actually runs
+    # at /home/agent/coding-harness.sh. Run this comparison on every
     # check, not only right after a successful pull, so a running copy that
     # has already drifted from the repo gets corrected even when main itself
     # hasn't moved this cycle.
@@ -154,9 +154,9 @@ self_update_from_main() {
   return 0
 }
 
-# install_running_coordinator_script: compare $HARNESS_DIR/agent-coordinator.sh
+# install_running_coordinator_script: compare $HARNESS_DIR/coding-harness.sh
 # (the repo's copy, possibly just fast-forwarded to origin/main) against
-# /home/agent/agent-coordinator.sh (the copy PM2 actually runs). If their
+# /home/agent/coding-harness.sh (the copy PM2 actually runs). If their
 # contents differ, stage the repo's copy in a temp file in the same
 # directory, gate it with `bash -n`, and `mv` the temp file over the running
 # path — never write into the running file in place, since a running bash
@@ -167,7 +167,7 @@ self_update_from_main() {
 # and kicked off a PM2 restart, 0 otherwise (including when a candidate
 # fails `bash -n`, in which case the running script is left untouched).
 install_running_coordinator_script() {
-  local REPO_SCRIPT="$HARNESS_DIR/agent-coordinator.sh"
+  local REPO_SCRIPT="$HARNESS_DIR/coding-harness.sh"
   local RUNNING_SCRIPT="$RUNNING_COORDINATOR_SCRIPT"
 
   [ -f "$REPO_SCRIPT" ] || return 0
@@ -186,13 +186,13 @@ install_running_coordinator_script() {
   cp "$REPO_SCRIPT" "$TMP_SCRIPT"
 
   if ! bash -n "$TMP_SCRIPT" 2>>"$LOG_FILE"; then
-    log "Self-update: repo's agent-coordinator.sh (blob ${NEW_HASH}) failed 'bash -n' — keeping running copy (blob ${OLD_HASH}), NOT restarting"
+    log "Self-update: repo's coding-harness.sh (blob ${NEW_HASH}) failed 'bash -n' — keeping running copy (blob ${OLD_HASH}), NOT restarting"
     rm -f "$TMP_SCRIPT"
     return 0
   fi
 
   if ! mv "$TMP_SCRIPT" "$RUNNING_SCRIPT"; then
-    log "Self-update: mv of staged agent-coordinator.sh (blob ${NEW_HASH}) onto the running copy failed — keeping running copy (blob ${OLD_HASH}), NOT restarting"
+    log "Self-update: mv of staged coding-harness.sh (blob ${NEW_HASH}) onto the running copy failed — keeping running copy (blob ${OLD_HASH}), NOT restarting"
     rm -f "$TMP_SCRIPT"
     return 0
   fi
@@ -200,7 +200,7 @@ install_running_coordinator_script() {
   # Observed 2026-09-18 13:40 and 13:50 UTC: the running copy's blob hash
   # changed (the mv above ran and PM2 was already serving the new script)
   # but this "installed" line never landed in the log. The moment mv lands,
-  # /home/agent/agent-coordinator.sh already has the new content, and
+  # /home/agent/coding-harness.sh already has the new content, and
   # anything reacting to that — our own `pm2 restart` below included — can
   # tear this process down before it finishes writing. `log()` pipes through
   # `echo | tee`, which forks two more processes and does not write until
@@ -210,11 +210,11 @@ install_running_coordinator_script() {
   # redirection needs no fork — and force it to disk with `sync` before
   # anything else runs, so the write is done before a restart can pre-empt
   # it.
-  local INSTALL_MSG="[$(date '+%Y-%m-%d %H:%M:%S')] Self-update: installed agent-coordinator.sh (blob ${OLD_HASH} -> ${NEW_HASH}) over the running copy, restarting coordinator under PM2"
+  local INSTALL_MSG="[$(date '+%Y-%m-%d %H:%M:%S')] Self-update: installed coding-harness.sh (blob ${OLD_HASH} -> ${NEW_HASH}) over the running copy, restarting coordinator under PM2"
   echo "$INSTALL_MSG"
   echo "$INSTALL_MSG" >> "$LOG_FILE"
   sync
-  (sleep 1; pm2 restart agent-coordinator --update-env >> "$LOG_FILE" 2>&1) &
+  (sleep 1; pm2 restart coding-harness --update-env >> "$LOG_FILE" 2>&1) &
   return 42
 }
 
@@ -530,7 +530,7 @@ github_create_issue() {
 # <time>" and close it. State survives coordinator restarts in a small JSON
 # file and is reset the moment any claude call succeeds (RC 0) — direct proof
 # the provider is reachable again.
-STALL_STATE_FILE="${STALL_STATE_FILE:-/tmp/agent-coordinator-stall-state.json}"
+STALL_STATE_FILE="${STALL_STATE_FILE:-/tmp/coding-harness-stall-state.json}"
 STALL_THRESHOLD=3
 STALL_ISSUE_TITLE="Agent queue stalled"
 

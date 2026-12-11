@@ -7,7 +7,7 @@ import * as path from 'path'
 // and wrote placeholder Clerk keys into it, invisible to any PR. The app
 // checkout now holds no secrets, and any change to a secrets file during an
 // agent attempt fails the run.
-const src = fs.readFileSync(path.join(__dirname, '../agent-coordinator.sh'), 'utf8')
+const src = fs.readFileSync(path.join(__dirname, '../coding-harness.sh'), 'utf8')
 
 function extract(name: string): string {
   const start = src.indexOf(`${name}() {`)

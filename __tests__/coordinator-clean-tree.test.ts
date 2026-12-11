@@ -3,7 +3,7 @@ import os from 'os'
 import path from 'path'
 import { execFileSync } from 'child_process'
 
-// ── agent-coordinator.sh: no leftovers between issues ───────────────────────
+// ── coding-harness.sh: no leftovers between issues ───────────────────────
 // Observed 2026-09-17: #162 exhausted its budget mid-edit. Its three modified
 // product files and one untracked test file followed the coordinator through
 // `git checkout main` and `git checkout -b task-166-…` onto the NEXT issue's
@@ -16,11 +16,11 @@ import { execFileSync } from 'child_process'
 // environment-specific files the app needs (data/schools.json, .env.local).
 
 const coordinatorSource = fs.readFileSync(
-  path.join(__dirname, '../agent-coordinator.sh'),
+  path.join(__dirname, '../coding-harness.sh'),
   'utf-8',
 )
 
-describe('agent-coordinator.sh scrubs the tree before starting an issue', () => {
+describe('coding-harness.sh scrubs the tree before starting an issue', () => {
   it('resets and cleans before switching branches, not after', () => {
     const scrubAt = coordinatorSource.indexOf('working tree dirty on entry')
     const checkoutAt = coordinatorSource.indexOf(

@@ -30,7 +30,7 @@ The harness never pushes to `main` and never merges. The app's own merge gate de
 
 | Path | What it is |
 | --- | --- |
-| `agent-coordinator.sh` | The harness: the poll loop, the runs, verification, review and PRs |
+| `coding-harness.sh` | The harness: the poll loop, the runs, verification, review and PRs |
 | `scripts/langfuse_trace.py` | Sends one Langfuse trace per run |
 | `__tests__/` | Jest tests that run the script's functions in throwaway git repos |
 | `docs/agent-pipeline.md` | Operating notes: session discipline, cost gates, merge gates, routing roadmap |
@@ -43,10 +43,10 @@ It runs under PM2 on a small Linux VPS, as a dedicated `agent` user, with two ch
 ```bash
 git clone https://github.com/neinna/coding-harness.git /home/agent/coding-harness
 git clone https://github.com/neinna/AdmitDay.git /home/agent/app
-cp /home/agent/coding-harness/agent-coordinator.sh /home/agent/agent-coordinator.sh
+cp /home/agent/coding-harness/coding-harness.sh /home/agent/coding-harness.sh
 cp /home/agent/coding-harness/.env.agents.example /home/agent/.env.agents   # then fill it in
 chmod 600 /home/agent/.env.agents
-pm2 start /home/agent/agent-coordinator.sh --name agent-coordinator --interpreter bash
+pm2 start /home/agent/coding-harness.sh --name coding-harness --interpreter bash
 ```
 
 `APP_DIR` is the app the agent builds. `HARNESS_DIR` is this repo. Every five minutes the harness fast-forwards `HARNESS_DIR` from `main` and installs a changed script over the running copy, checking it with `bash -n` first. It then restarts itself.

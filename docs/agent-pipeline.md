@@ -33,7 +33,7 @@ That keeps GitHub as the source of truth even though the coding work happens on 
 ## Current Flow
 
 1. File a GitHub issue and label it `agent-ok`.
-2. The coordinator (`agent-coordinator.sh`) picks up eligible issues in ascending issue-number order.
+2. The coordinator (`coding-harness.sh`) picks up eligible issues in ascending issue-number order.
 3. Claude Code runs on a fresh task branch.
 4. The coordinator loads `AGENTS.md` into the runner prompt.
 5. The coordinator verifies the result with `npm test` and `npm run build`.
@@ -109,7 +109,7 @@ If any of these fail, escalate the task to a stronger model or a human review pa
   - passes a `data/weekly-refresh` PR that changes only `schools.json`, `data/schema-summary.json`, `data/school-embeddings.json`;
   - otherwise fails.
 - The coordinator adds `ai-approved` only when the independent reviewer approved and nothing escalated, and posts the review as a PR comment.
-- Escalation by path: the `CONTROL_FILES_PATTERN` list in `agent-coordinator.sh` always sends a PR to a human.
+- Escalation by path: the `CONTROL_FILES_PATTERN` list in `coding-harness.sh` always sends a PR to a human.
 - Changes under `.github/workflows/` are never pushed by the agent; a human applies them.
 - The reviewer model defaults to `claude-opus-5-5`, different from the implementer.
 - To release an escalated PR: review it, remove `needs-you`, add `ai-approved`.

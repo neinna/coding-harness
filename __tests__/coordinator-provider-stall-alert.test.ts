@@ -3,7 +3,7 @@ import os from 'os'
 import path from 'path'
 import { execFileSync } from 'child_process'
 
-// ── agent-coordinator.sh: alert when the queue stalls (issue #263) ──────────
+// ── coding-harness.sh: alert when the queue stalls (issue #263) ──────────
 // Observed 2026-09-16/17: the queue retried a provider-unavailable issue
 // every 10 minutes for ~22 hours (133 no-op runs) with no alert anywhere
 // reachable overnight. The blocked-provider label exists but nobody watches
@@ -17,7 +17,7 @@ import { execFileSync } from 'child_process'
 // the same streak comment on it instead of duplicating; (3) resolving the
 // streak comments "resumed at <time>" and closes that same issue.
 
-const coordinatorPath = path.join(__dirname, '../agent-coordinator.sh')
+const coordinatorPath = path.join(__dirname, '../coding-harness.sh')
 const coordinatorSource = fs.readFileSync(coordinatorPath, 'utf-8')
 
 function extractFunction(name: string): string {
@@ -37,7 +37,7 @@ function extractFunction(name: string): string {
   return coordinatorSource.slice(start, i + 1)
 }
 
-describe('agent-coordinator.sh: provider-stall alert source checks', () => {
+describe('coding-harness.sh: provider-stall alert source checks', () => {
   it('defines a 3-strike threshold', () => {
     expect(coordinatorSource).toMatch(/STALL_THRESHOLD=3\b/)
   })
@@ -215,7 +215,7 @@ resolve_provider_halt
 // reported by the API as a 400 with a specific error.message) sat unlogged.
 // The alert-issue comment path (#301) already carries the real reason and is
 // untouched; this only covers the coordinator's own log() line.
-describe('agent-coordinator.sh: provider error detail in the halt log line (issue #370)', () => {
+describe('coding-harness.sh: provider error detail in the halt log line (issue #370)', () => {
   it('the provider-unavailable branch logs claude_provider_error_detail, not only the generic sentence unconditionally', () => {
     const fn = extractFunction('run_agent')
     expect(fn).toContain('claude_provider_error_detail')

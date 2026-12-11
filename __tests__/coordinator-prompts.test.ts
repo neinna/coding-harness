@@ -2,7 +2,7 @@ import fs from 'fs'
 import path from 'path'
 
 const coordinator = fs.readFileSync(
-  path.join(__dirname, '..', 'agent-coordinator.sh'),
+  path.join(__dirname, '..', 'coding-harness.sh'),
   'utf-8'
 )
 

@@ -6,7 +6,7 @@ import { execFileSync } from 'child_process'
 // Issue #463: agent-run-metadata must not grow without bound. After a
 // successful trace submit, lf_emit prunes files older than 14 days.
 
-const source = fs.readFileSync(path.join(__dirname, '../agent-coordinator.sh'), 'utf-8')
+const source = fs.readFileSync(path.join(__dirname, '../coding-harness.sh'), 'utf-8')
 
 function extractFunction(name: string): string {
   const start = source.indexOf(`${name}() {`)

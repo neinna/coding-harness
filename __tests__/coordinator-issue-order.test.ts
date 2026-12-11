@@ -2,21 +2,21 @@ import fs from 'fs'
 import path from 'path'
 import { execFileSync } from 'child_process'
 
-// ── agent-coordinator.sh: ascending issue-number order (issue #171) ────────
+// ── coding-harness.sh: ascending issue-number order (issue #171) ────────
 // The coordinator used to print issue numbers in whatever order the GitHub
 // issues API returned them (updated-order by default), not ascending issue
 // number. That let a just-labeled issue (e.g. #164) jump ahead of
 // earlier-filed ones (e.g. #160) that were labeled first. This pins that the
 // script sorts numerically before the run loop ever sees the list.
 
-const coordinatorSource = fs.readFileSync(path.join(__dirname, '../agent-coordinator.sh'), 'utf-8')
+const coordinatorSource = fs.readFileSync(path.join(__dirname, '../coding-harness.sh'), 'utf-8')
 
 function extractIssueNumbersScript(): string {
   const match = coordinatorSource.match(
     /ISSUE_NUMBERS=\$\(curl[\s\S]*?\| python3 -c "\n([\s\S]*?)\n"\)/
   )
   if (!match) {
-    throw new Error('Could not locate the ISSUE_NUMBERS python3 snippet in agent-coordinator.sh')
+    throw new Error('Could not locate the ISSUE_NUMBERS python3 snippet in coding-harness.sh')
   }
   return match[1]
 }
@@ -34,7 +34,7 @@ function runIssueNumbersScript(githubIssuesResponse: unknown): number[] {
     .map(Number)
 }
 
-describe('agent-coordinator.sh issue ordering (issue #171)', () => {
+describe('coding-harness.sh issue ordering (issue #171)', () => {
   it('sorts issue numbers ascending even when the API returns them in updated-order', () => {
     // Mirrors the real incident: #160-#163 were labeled first, but #164 was
     // labeled last and thus most-recently-updated, so GitHub's default

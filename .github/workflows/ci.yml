@@ -23,7 +23,7 @@ jobs:
         run: npm ci
 
       - name: Check script syntax
-        run: bash -n agent-coordinator.sh
+        run: bash -n coding-harness.sh
 
       - name: Typecheck
         run: npm run typecheck

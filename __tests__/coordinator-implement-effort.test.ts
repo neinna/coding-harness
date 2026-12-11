@@ -3,7 +3,7 @@ import os from 'os'
 import path from 'path'
 import { execFileSync } from 'child_process'
 
-// ── agent-coordinator.sh: run attempt 1 at low effort, retry at default
+// ── coding-harness.sh: run attempt 1 at low effort, retry at default
 // (issue #449) ───────────────────────────────────────────────────────────
 // `run_claude` only ever built its argv from --model and --max-budget-usd.
 // The claude CLI also accepts --effort, which scales deliberation and tool
@@ -22,7 +22,7 @@ import { execFileSync } from 'child_process'
 // call sites pass no effort flag; (4) both effort values reach the
 // Langfuse trace metadata.
 
-const coordinatorPath = path.join(__dirname, '../agent-coordinator.sh')
+const coordinatorPath = path.join(__dirname, '../coding-harness.sh')
 const coordinatorSource = fs.readFileSync(coordinatorPath, 'utf-8')
 
 function extractFunction(name: string): string {
@@ -112,7 +112,7 @@ describe('run_claude signature: seventh positional parameter is the effort level
   })
 })
 
-describe('agent-coordinator.sh: implement effort settings', () => {
+describe('coding-harness.sh: implement effort settings', () => {
   // `-` not `:-` on EFFORT_FIRST: an operator who sets it to EMPTY means "no
   // --effort flag", and `:-` would silently turn that back into "low" — the
   // same fault #454 fixed for other settings.
@@ -157,7 +157,7 @@ describe('agent-coordinator.sh: implement effort settings', () => {
   })
 })
 
-describe('agent-coordinator.sh: attempt 1 uses EFFORT_FIRST, attempt 2 uses EFFORT_RETRY', () => {
+describe('coding-harness.sh: attempt 1 uses EFFORT_FIRST, attempt 2 uses EFFORT_RETRY', () => {
   it('selects CLAUDE_IMPLEMENT_EFFORT_FIRST on attempt 1 and CLAUDE_IMPLEMENT_EFFORT_RETRY otherwise', () => {
     const body = runAgentBody()
     const loopStart = body.indexOf('while [ $ATTEMPT -le 2 ]; do')
@@ -185,7 +185,7 @@ describe('agent-coordinator.sh: attempt 1 uses EFFORT_FIRST, attempt 2 uses EFFO
   })
 })
 
-describe('agent-coordinator.sh: review, planner and triage call sites pass no effort flag', () => {
+describe('coding-harness.sh: review, planner and triage call sites pass no effort flag', () => {
   it('review, planner and triage run_claude calls have no 7th argument', () => {
     expect(coordinatorSource).toContain(
       'run_claude "$REVIEW_OUT" "" "Read,Glob,Grep" "$CLAUDE_REVIEW_MODEL" "$CLAUDE_REVIEW_MAX_USD" "$CLAUDE_REVIEW_FALLBACK_MODEL"',
@@ -199,7 +199,7 @@ describe('agent-coordinator.sh: review, planner and triage call sites pass no ef
   })
 })
 
-describe('agent-coordinator.sh: effort values reach the Langfuse trace metadata', () => {
+describe('coding-harness.sh: effort values reach the Langfuse trace metadata', () => {
   it('lf_emit forwards its 14th/15th arguments as LF_EFFORT_FIRST/LF_EFFORT_RETRY', () => {
     expect(coordinatorSource).toContain('LF_EFFORT_FIRST="${14:-}" LF_EFFORT_RETRY="${15:-}"')
     expect(coordinatorSource).toContain('"effort_first": os.environ.get("LF_EFFORT_FIRST") or None,')

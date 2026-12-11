@@ -1,15 +1,15 @@
 import fs from 'fs'
 import path from 'path'
 
-// ── agent-coordinator.sh: blocked-provider label (issue #168) ──
+// ── coding-harness.sh: blocked-provider label (issue #168) ──
 // `provider-unavailable` was the only terminal outcome that left no visible
 // trace anywhere a human looks. These tests pin that a `blocked-provider`
 // label is applied when the run fails safe due to the Anthropic API being
 // unreachable, and cleared as soon as a later run's Claude call succeeds —
 // so a stalled queue becomes visible without needing a new notification path.
 
-describe('agent-coordinator.sh blocked-provider label', () => {
-  const coordinatorSource = fs.readFileSync(path.join(__dirname, '../agent-coordinator.sh'), 'utf-8')
+describe('coding-harness.sh blocked-provider label', () => {
+  const coordinatorSource = fs.readFileSync(path.join(__dirname, '../coding-harness.sh'), 'utf-8')
 
   it('labels the issue "blocked-provider" alongside restoring the trigger label', () => {
     const providerBranch = coordinatorSource.match(

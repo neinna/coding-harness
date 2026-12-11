@@ -3,7 +3,7 @@ import os from 'os'
 import path from 'path'
 import { execFileSync } from 'child_process'
 
-// ── agent-coordinator.sh: record turns per claude call ──────────────────────
+// ── coding-harness.sh: record turns per claude call ──────────────────────
 // lf_record already stored input, output, cache-read and cache-write tokens and
 // cost for every claude call, but not how many turns the call took. Turns are
 // what explain cache reads: each turn re-reads the whole conversation so far.
@@ -11,7 +11,7 @@ import { execFileSync } from 'child_process'
 // a call billed to two models must not count its turns twice. The Langfuse
 // script must keep the field instead of dropping it at its allowlist.
 
-const coordinatorPath = path.join(__dirname, '../agent-coordinator.sh')
+const coordinatorPath = path.join(__dirname, '../coding-harness.sh')
 const coordinatorSource = fs.readFileSync(coordinatorPath, 'utf-8')
 
 function extractFunction(name: string): string {
@@ -42,7 +42,7 @@ lf_record implement 1 2 1 "${jsonPath}" 1
     .map((line) => JSON.parse(line))
 }
 
-describe('agent-coordinator.sh lf_record: turns', () => {
+describe('coding-harness.sh lf_record: turns', () => {
   it('records num_turns as turns alongside the token counts', () => {
     const rows = runLfRecord({
       num_turns: 26,

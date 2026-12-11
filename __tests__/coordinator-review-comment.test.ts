@@ -1,13 +1,13 @@
 import fs from 'fs'
 import path from 'path'
 
-// ── agent-coordinator.sh: post the reviewer's output as a PR comment ──
+// ── coding-harness.sh: post the reviewer's output as a PR comment ──
 // Issue #740: every merged PR shows its independent review, on both the
 // escalated and the auto-merge path.
 
-const source = fs.readFileSync(path.join(__dirname, '../agent-coordinator.sh'), 'utf-8')
+const source = fs.readFileSync(path.join(__dirname, '../coding-harness.sh'), 'utf-8')
 
-describe('agent-coordinator.sh: reviewer output is commented on the PR', () => {
+describe('coding-harness.sh: reviewer output is commented on the PR', () => {
   const prNumberAt = source.indexOf('local PR_NUMBER="${PR_URL##*/}"')
   const commentAt = source.indexOf('github_comment "$PR_NUMBER" "Independent review', prNumberAt)
   const escalationAt = source.indexOf('if echo "$REVIEW_TEXT" | grep -q "RISK: LIVE-VERIFY-NEEDED"', prNumberAt)

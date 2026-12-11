@@ -3,7 +3,7 @@ import os from 'os'
 import path from 'path'
 import { execFileSync } from 'child_process'
 
-// ── agent-coordinator.sh: escalate any PR that touches .github/workflows/ ──
+// ── coding-harness.sh: escalate any PR that touches .github/workflows/ ──
 // Decided by Inna 2026-09-22 (issue #306): the agent's GitHub token now has
 // the `workflow` scope, so it can add or edit CI workflow files. The repo is
 // public and secrets live in Actions, so a workflow change that self-merges
@@ -13,7 +13,7 @@ import { execFileSync } from 'child_process'
 // any diff touching .github/workflows/ never gets auto-merge, and both the
 // issue and the PR are labeled needs-you.
 
-const coordinatorPath = path.join(__dirname, '../agent-coordinator.sh')
+const coordinatorPath = path.join(__dirname, '../coding-harness.sh')
 const coordinatorSource = fs.readFileSync(coordinatorPath, 'utf-8')
 
 function extractFunction(name: string): string {
@@ -33,7 +33,7 @@ function extractFunction(name: string): string {
   return coordinatorSource.slice(start, i + 1)
 }
 
-describe('agent-coordinator.sh: workflow_files_changed source checks', () => {
+describe('coding-harness.sh: workflow_files_changed source checks', () => {
   it('checks the diff against origin/main for a path under .github/workflows/', () => {
     const fn = extractFunction('workflow_files_changed')
     expect(fn).toContain('git diff --name-only origin/main...HEAD')
@@ -41,7 +41,7 @@ describe('agent-coordinator.sh: workflow_files_changed source checks', () => {
   })
 })
 
-describe('agent-coordinator.sh: escalation branch includes workflow file changes', () => {
+describe('coding-harness.sh: escalation branch includes workflow file changes', () => {
   it('the escalation condition also fires on WORKFLOW_CHANGED', () => {
     const start = coordinatorSource.indexOf('if [ -n "$PR_URL" ]; then')
     expect(start).toBeGreaterThan(-1)

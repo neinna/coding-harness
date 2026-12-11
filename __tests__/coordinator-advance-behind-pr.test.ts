@@ -6,7 +6,7 @@ import { execFileSync } from 'child_process'
 // Issue #563: advance at most one behind, green task-* PR per call, and only
 // when no task-* PR has a `test` run in flight.
 
-const source = fs.readFileSync(path.join(__dirname, '../agent-coordinator.sh'), 'utf-8')
+const source = fs.readFileSync(path.join(__dirname, '../coding-harness.sh'), 'utf-8')
 
 function extractFunction(name: string): string {
   const start = source.indexOf(`${name}() {`)

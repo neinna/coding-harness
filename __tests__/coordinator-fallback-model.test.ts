@@ -3,7 +3,7 @@ import os from 'os'
 import path from 'path'
 import { execFileSync } from 'child_process'
 
-// ── agent-coordinator.sh: pass --fallback-model (issue #430) ────────────────
+// ── coding-harness.sh: pass --fallback-model (issue #430) ────────────────
 // `run_claude` only ever built --model from its MODEL argument. The claude CLI
 // also accepts --fallback-model, which retries automatically when the primary
 // model is unavailable (overload, a capacity event, one model degraded) rather
@@ -14,7 +14,7 @@ import { execFileSync } from 'child_process'
 // `--fallback-model <value>` in the argv passed to the claude CLI, (2) an
 // empty setting omits the flag entirely, so behavior is unchanged when unset.
 
-const coordinatorPath = path.join(__dirname, '../agent-coordinator.sh')
+const coordinatorPath = path.join(__dirname, '../coding-harness.sh')
 const coordinatorSource = fs.readFileSync(coordinatorPath, 'utf-8')
 
 function extractFunction(name: string): string {
@@ -100,7 +100,7 @@ describe('run_claude signature: sixth positional parameter is the fallback model
   })
 })
 
-describe('agent-coordinator.sh: fallback model settings', () => {
+describe('coding-harness.sh: fallback model settings', () => {
   // `-` not `:-`. The colon form substitutes the default when the variable is
   // unset OR empty, so an operator setting the variable to empty to turn the
   // fallback off would silently get haiku anyway — the documented off switch

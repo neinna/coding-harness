@@ -3,7 +3,7 @@ import os from 'os'
 import path from 'path'
 import { execFileSync } from 'child_process'
 
-// ── agent-coordinator.sh: retry in a fresh session, preserve partial work
+// ── coding-harness.sh: retry in a fresh session, preserve partial work
 // (issue #207) ────────────────────────────────────────────────────────────
 // Observed 2026-09-17 on #162: attempt 2 ran with `--resume <attempt 1's
 // session id>`. A resumed session re-sends the ENTIRE prior conversation —
@@ -24,7 +24,7 @@ import { execFileSync } from 'child_process'
 // builds a compact, self-contained brief; (2) a run that dies with a dirty
 // tree commits that work to the task branch instead of discarding it.
 
-const coordinatorPath = path.join(__dirname, '../agent-coordinator.sh')
+const coordinatorPath = path.join(__dirname, '../coding-harness.sh')
 const coordinatorSource = fs.readFileSync(coordinatorPath, 'utf-8')
 
 function extractFunction(name: string): string {
@@ -50,7 +50,7 @@ function runAgentBody(): string {
   return body
 }
 
-describe('agent-coordinator.sh: retry does not resume a session', () => {
+describe('coding-harness.sh: retry does not resume a session', () => {
   it('never passes a resume id to the implementation claude call', () => {
     const body = runAgentBody()
     // The implement call must always pass an empty resume argument — no
@@ -134,7 +134,7 @@ describe('RETRY_TOUCHED (functional): lists files touched so far on the branch',
   })
 })
 
-describe('agent-coordinator.sh: abandoning a run preserves partial work (#207)', () => {
+describe('coding-harness.sh: abandoning a run preserves partial work (#207)', () => {
   it('commits and keeps the branch on budget-exhausted instead of deleting it', () => {
     const body = runAgentBody()
     const start = body.indexOf('claude_budget_exhausted "$CLAUDE_OUT"')
@@ -163,7 +163,7 @@ describe('preserve_branch_before_abandoning (functional)', () => {
 
   beforeEach(() => {
     // The log file must live OUTSIDE the git repo, exactly like production
-    // (/home/agent/agent-coordinator.log vs. the /home/agent/app checkout):
+    // (/home/agent/coding-harness.log vs. the /home/agent/app checkout):
     // this function's own `>> "$LOG_FILE"` redirections must never land
     // inside the tree that `git add -A` is about to stage.
     workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'coord-preserve-'))

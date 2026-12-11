@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write one Langfuse trace for one agent-coordinator run.
+"""Write one Langfuse trace for one coding-harness run.
 
 Reads run data as JSON on stdin, emits a single trace, exits 0. Always.
 

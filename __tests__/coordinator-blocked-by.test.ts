@@ -1,7 +1,7 @@
 import fs from 'fs'
 import path from 'path'
 
-// ── agent-coordinator.sh: "Blocked by #N" dependency gate (issue #177) ──
+// ── coding-harness.sh: "Blocked by #N" dependency gate (issue #177) ──
 // AGENTS.md promises: "An issue whose body contains a line `Blocked by #N`
 // is skipped while issue #N is still open." The coordinator previously ran
 // every `agent-ok` issue with no such check, so a dependent issue (e.g. #176
@@ -9,8 +9,8 @@ import path from 'path'
 // pin that the gate exists, runs before any label is touched, and logs why
 // an issue was skipped.
 
-describe('agent-coordinator.sh "Blocked by #N" dependency gate', () => {
-  const coordinatorSource = fs.readFileSync(path.join(__dirname, '../agent-coordinator.sh'), 'utf-8')
+describe('coding-harness.sh "Blocked by #N" dependency gate', () => {
+  const coordinatorSource = fs.readFileSync(path.join(__dirname, '../coding-harness.sh'), 'utf-8')
 
   it('defines a helper that finds a still-open "Blocked by #N" dependency', () => {
     expect(coordinatorSource).toContain('blocking_issue_number()')
@@ -60,15 +60,15 @@ describe('agent-coordinator.sh "Blocked by #N" dependency gate', () => {
   })
 })
 
-// ── agent-coordinator.sh: malformed "Blocked by" near-miss check (issue #359) ──
+// ── coding-harness.sh: malformed "Blocked by" near-miss check (issue #359) ──
 // The gate above only ever matches a line that is exactly "Blocked by #N".
 // A body that says "Blocked by 336." or "Blocked by #336 (part 2)" produces
 // no blocker at all, and the issue ran as if it had no dependency — silently.
 // These tests pin a near-miss check: it must fire on the loose shape without
 // running the issue, and must not fire on a clean line or on no mention at all.
 
-describe('agent-coordinator.sh malformed "Blocked by" near-miss check', () => {
-  const coordinatorSource = fs.readFileSync(path.join(__dirname, '../agent-coordinator.sh'), 'utf-8')
+describe('coding-harness.sh malformed "Blocked by" near-miss check', () => {
+  const coordinatorSource = fs.readFileSync(path.join(__dirname, '../coding-harness.sh'), 'utf-8')
 
   it('defines a helper that detects a "blocked by" mention with no strict match', () => {
     expect(coordinatorSource).toContain('malformed_blocked_by()')

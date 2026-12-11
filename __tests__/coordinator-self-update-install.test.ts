@@ -3,10 +3,10 @@ import os from 'os'
 import path from 'path'
 import { execFileSync } from 'child_process'
 
-// ── agent-coordinator.sh: self-update installs the pulled script (issue #220) ──
+// ── coding-harness.sh: self-update installs the pulled script (issue #220) ──
 // Observed 2026-09-17: self_update_from_main fast-forwarded and restarted PM2
-// ten times overnight, but PM2 runs /home/agent/agent-coordinator.sh while the
-// pull only ever updated /home/agent/app/agent-coordinator.sh. Nothing copied
+// ten times overnight, but PM2 runs /home/agent/coding-harness.sh while the
+// pull only ever updated /home/agent/app/coding-harness.sh. Nothing copied
 // one over the other, so every restart reloaded the same stale (Aug 10) copy
 // and three merged coordinator fixes never executed.
 //
@@ -16,7 +16,7 @@ import { execFileSync } from 'child_process'
 // than an in-place write; (3) a syntactically broken candidate is rejected
 // and the running script is left untouched.
 
-const coordinatorPath = path.join(__dirname, '../agent-coordinator.sh')
+const coordinatorPath = path.join(__dirname, '../coding-harness.sh')
 const coordinatorSource = fs.readFileSync(coordinatorPath, 'utf-8')
 
 function extractFunction(name: string): string {
@@ -38,7 +38,7 @@ function extractFunction(name: string): string {
   return coordinatorSource.slice(start, i + 1)
 }
 
-describe('agent-coordinator.sh: self-update runs the comparison on every check', () => {
+describe('coding-harness.sh: self-update runs the comparison on every check', () => {
   it('runs install_running_coordinator_script after the pull attempt, unconditionally', () => {
     const body = extractFunction('self_update_from_main')
     const installAt = body.indexOf('install_running_coordinator_script')
@@ -96,8 +96,8 @@ describe('install_running_coordinator_script (functional)', () => {
 
   beforeEach(() => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'coord-selfupdate-'))
-    repoScript = path.join(dir, 'repo-agent-coordinator.sh')
-    runningScript = path.join(dir, 'running-agent-coordinator.sh')
+    repoScript = path.join(dir, 'repo-coding-harness.sh')
+    runningScript = path.join(dir, 'running-coding-harness.sh')
     logFile = path.join(dir, 'coordinator.log')
     pm2Log = path.join(dir, 'pm2.log')
     fs.writeFileSync(logFile, '')
@@ -119,7 +119,7 @@ REPO_SCRIPT_OVERRIDE="${repoScript}"
 RUNNING_COORDINATOR_SCRIPT="${runningScript}"
 log() { echo "[ts] $1" | tee -a "$LOG_FILE" >/dev/null; }
 pm2() { echo "pm2 $*" >> "$PM2_LOG"; }
-${fnBody.replace('local REPO_SCRIPT="$HARNESS_DIR/agent-coordinator.sh"', 'local REPO_SCRIPT="$REPO_SCRIPT_OVERRIDE"')}
+${fnBody.replace('local REPO_SCRIPT="$HARNESS_DIR/coding-harness.sh"', 'local REPO_SCRIPT="$REPO_SCRIPT_OVERRIDE"')}
 install_running_coordinator_script
 echo "RC=$?"
 `
@@ -140,8 +140,8 @@ echo "RC=$?"
 
     expect(result.rc).toBe(42)
     expect(fs.readFileSync(runningScript, 'utf-8')).toBe('#!/bin/bash\necho new\n')
-    expect(result.pm2).toContain('restart agent-coordinator')
-    expect(result.log).toMatch(/installed agent-coordinator\.sh/i)
+    expect(result.pm2).toContain('restart coding-harness')
+    expect(result.log).toMatch(/installed coding-harness\.sh/i)
   })
 
   it('does nothing and does not restart when the running copy already matches the repo', () => {
@@ -205,7 +205,7 @@ RUNNING_COORDINATOR_SCRIPT="${runningScript}"
 log() { echo "[ts] $1" | tee -a "$LOG_FILE" >/dev/null; }
 pm2() { echo "pm2 $*" >> "$PM2_LOG"; }
 mv() { return 1; }
-${fnBody.replace('local REPO_SCRIPT="$HARNESS_DIR/agent-coordinator.sh"', 'local REPO_SCRIPT="$REPO_SCRIPT_OVERRIDE"')}
+${fnBody.replace('local REPO_SCRIPT="$HARNESS_DIR/coding-harness.sh"', 'local REPO_SCRIPT="$REPO_SCRIPT_OVERRIDE"')}
 install_running_coordinator_script
 echo "RC=$?"
 `
@@ -219,7 +219,7 @@ echo "RC=$?"
   })
 
   // Observed 2026-09-18 13:40 and 13:50 UTC: the running script's blob hash
-  // changed (mv ran, PM2 served the new code) but "installed agent-coordinator.sh"
+  // changed (mv ran, PM2 served the new code) but "installed coding-harness.sh"
   // never appeared in the log. `log()` pipes through `echo | tee`, forking two
   // processes that only write once scheduled — a restart racing that line can
   // win. The fix writes the "installed" line directly (no fork) instead of
@@ -238,7 +238,7 @@ REPO_SCRIPT_OVERRIDE="${repoScript}"
 RUNNING_COORDINATOR_SCRIPT="${runningScript}"
 log() { :; }
 pm2() { echo "pm2 $*" >> "$PM2_LOG"; }
-${fnBody.replace('local REPO_SCRIPT="$HARNESS_DIR/agent-coordinator.sh"', 'local REPO_SCRIPT="$REPO_SCRIPT_OVERRIDE"')}
+${fnBody.replace('local REPO_SCRIPT="$HARNESS_DIR/coding-harness.sh"', 'local REPO_SCRIPT="$REPO_SCRIPT_OVERRIDE"')}
 install_running_coordinator_script
 echo "RC=$?"
 `
@@ -247,7 +247,7 @@ echo "RC=$?"
 
     expect(rc).toBe(42)
     const logged = fs.readFileSync(logFile, 'utf-8')
-    expect(logged).toMatch(/installed agent-coordinator\.sh/i)
+    expect(logged).toMatch(/installed coding-harness\.sh/i)
     expect(logged).toMatch(/restarting coordinator under PM2/i)
   })
 

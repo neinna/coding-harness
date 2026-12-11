@@ -4,7 +4,7 @@ import * as path from 'path'
 // Moved from AdmitDay's next-config.test.ts when the harness got its own repo.
 describe('coordinator verification build cache', () => {
   const coordinator = fs.readFileSync(
-    path.join(__dirname, '../agent-coordinator.sh'),
+    path.join(__dirname, '../coding-harness.sh'),
     'utf8'
   )
   const verify = coordinator.slice(

@@ -3,14 +3,14 @@ import * as path from 'path'
 
 // Moved from AdmitDay's schools.test.ts when the harness got its own repo.
 
-// ── agent-coordinator.sh: PR-flow invariants (replaces retired pm2 deploy) ──
+// ── coding-harness.sh: PR-flow invariants (replaces retired pm2 deploy) ──
 // The coordinator no longer deploys from the VPS (Vercel deploys from main).
 // It runs the agent on a branch, verifies objectively, and opens a PR for
 // human review. These tests pin that contract so a regression can't quietly
 // reintroduce self-merge-to-main or app deploy steps.
 
-describe('agent-coordinator.sh PR flow', () => {
-  const coordinatorSource = fs.readFileSync(path.join(__dirname, '../agent-coordinator.sh'), 'utf-8')
+describe('coding-harness.sh PR flow', () => {
+  const coordinatorSource = fs.readFileSync(path.join(__dirname, '../coding-harness.sh'), 'utf-8')
   const langfuseTraceSource = fs.readFileSync(path.join(__dirname, '../scripts/langfuse_trace.py'), 'utf-8')
   const envAgentsExampleSource = fs.readFileSync(path.join(__dirname, '../.env.agents.example'), 'utf-8')
 
@@ -96,7 +96,7 @@ describe('agent-coordinator.sh PR flow', () => {
     expect(coordinatorSource).toContain('self_update_from_main()')
     expect(coordinatorSource).toContain('git fetch --quiet origin main')
     expect(coordinatorSource).toContain('git pull --ff-only --quiet origin main')
-    expect(coordinatorSource).toContain('pm2 restart agent-coordinator --update-env')
+    expect(coordinatorSource).toContain('pm2 restart coding-harness --update-env')
     expect(coordinatorSource).toContain('if [ "$BRANCH" != "main" ]; then')
     expect(coordinatorSource).toContain('git status --porcelain --untracked-files=no')
     expect(coordinatorSource).toContain('maybe_self_update_or_exit')
@@ -182,8 +182,8 @@ describe('agent-coordinator.sh PR flow', () => {
 // coordinator itself opened, it re-triggers CI rather than merging, and it
 // escalates real conflicts instead of trying to auto-resolve them.
 
-describe('agent-coordinator.sh reconcile_open_prs', () => {
-  const coordinatorSource = fs.readFileSync(path.join(__dirname, '../agent-coordinator.sh'), 'utf-8')
+describe('coding-harness.sh reconcile_open_prs', () => {
+  const coordinatorSource = fs.readFileSync(path.join(__dirname, '../coding-harness.sh'), 'utf-8')
   const reconcileFn = coordinatorSource.match(/reconcile_open_prs\(\) \{[\s\S]*?\n\}\n/)
 
   it('defines reconcile_open_prs and runs it from the main loop, throttled independently of the self-update pass', () => {
@@ -244,8 +244,8 @@ describe('agent-coordinator.sh reconcile_open_prs', () => {
 // and an agent that gave up with no PR at all. On 2026-09-17 three issues sat
 // under that label and none of them had anything to review, which read as a
 // backlog of neglect. The split makes the label say whether you must act.
-describe('agent-coordinator.sh labels say whether a human must act', () => {
-  const src = fs.readFileSync(path.join(__dirname, '../agent-coordinator.sh'), 'utf-8')
+describe('coding-harness.sh labels say whether a human must act', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../coding-harness.sh'), 'utf-8')
 
   it('never writes the retired needs-review label', () => {
     expect(src).not.toMatch(/github_label [^\n]*"needs-review"/)
@@ -265,7 +265,7 @@ describe('agent-coordinator.sh labels say whether a human must act', () => {
 // 2026-09-17 was all five remaining launch issues, including ones whose only
 // "risk" was reading LANGFUSE_* or a KV URL through process.env.
 describe('reviewer escalation trigger', () => {
-  const src = fs.readFileSync(path.join(__dirname, '../agent-coordinator.sh'), 'utf-8')
+  const src = fs.readFileSync(path.join(__dirname, '../coding-harness.sh'), 'utf-8')
 
   it('tells the reviewer not to escalate on a plain env-var read', () => {
     expect(src).toContain('Do NOT add it merely because the diff reads a new environment variable through process.env')

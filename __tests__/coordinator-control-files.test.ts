@@ -3,7 +3,7 @@ import os from 'os'
 import path from 'path'
 import { execFileSync } from 'child_process'
 
-const coordinatorSource = fs.readFileSync(path.join(__dirname, '../agent-coordinator.sh'), 'utf-8')
+const coordinatorSource = fs.readFileSync(path.join(__dirname, '../coding-harness.sh'), 'utf-8')
 
 function extractFunction(name: string): string {
   const start = coordinatorSource.indexOf(`${name}() {`)
@@ -62,7 +62,7 @@ describe('control_files_changed (functional)', () => {
   afterEach(() => fs.rmSync(repo, { recursive: true, force: true }))
 
   it.each([
-    'agent-coordinator.sh',
+    'coding-harness.sh',
     'AGENTS.md',
     '.github/workflows/ci.yml',
     'package.json',
@@ -84,7 +84,7 @@ describe('control_files_changed (functional)', () => {
   )
 })
 
-describe('agent-coordinator.sh: control file escalation source check', () => {
+describe('coding-harness.sh: control file escalation source check', () => {
   it('includes CONTROL_CHANGED in the escalation condition', () => {
     const cond = coordinatorSource.split('\n').find((l) => l.includes('RISK: LIVE-VERIFY-NEEDED" ||'))
     expect(cond).toContain('"$CONTROL_CHANGED" -eq 1')

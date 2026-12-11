@@ -3,9 +3,9 @@ import os from 'os'
 import path from 'path'
 import { execFileSync } from 'child_process'
 
-// ── agent-coordinator.sh: drop .next/cache and retry once on a
+// ── coding-harness.sh: drop .next/cache and retry once on a
 // module-resolution build failure (#431) ────────────────────────────────────
-// verify_app (agent-coordinator.sh) wipes everything in .next EXCEPT
+// verify_app (coding-harness.sh) wipes everything in .next EXCEPT
 // .next/cache, then runs npm test and npm run build. The preserved cache and
 // the wiped output are two halves of one consistent state: splitting them
 // lets webpack restore a module graph describing files that no longer exist.
@@ -21,7 +21,7 @@ import { execFileSync } from 'child_process'
 // (e.g. a type error) never retries.
 
 const coordinatorSource = fs.readFileSync(
-  path.join(__dirname, '../agent-coordinator.sh'),
+  path.join(__dirname, '../coding-harness.sh'),
   'utf-8',
 )
 
