@@ -22,8 +22,10 @@
 #                the fix is usually to resize or re-specify the issue.
 # This coordinator itself NEVER pushes to main and NEVER merges directly.
 
-# Load credentials
-source /home/agent/.env.agents
+# Load credentials. AGENT_ENV_FILE lets a second instance (one that builds
+# this repo itself) layer its own settings over the shared .env.agents.
+AGENT_ENV_FILE="${AGENT_ENV_FILE:-/home/agent/.env.agents}"
+source "$AGENT_ENV_FILE"
 
 # The Langfuse SDK reads these from the environment, so they must survive into
 # the trace script's process whether or not .env.agents used `export`. Values
@@ -38,7 +40,18 @@ export LANGFUSE_PUBLIC_KEY LANGFUSE_SECRET_KEY LANGFUSE_HOST
 # the agent works on task branches in APP_DIR and never touches HARNESS_DIR.
 APP_DIR="${APP_DIR:-/home/agent/app}"
 HARNESS_DIR="${HARNESS_DIR:-/home/agent/coding-harness}"
-LOG_FILE="/home/agent/coding-harness.log"
+# INSTANCE_NAME is the PM2 process name. It also names this instance's log,
+# running script copy and /tmp state, so two instances never share them.
+INSTANCE_NAME="${INSTANCE_NAME:-coding-harness}"
+# How the prompts name the codebase the agent works on.
+APP_DESCRIPTION="${APP_DESCRIPTION:-the AdmitDay Next.js app}"
+# 0 skips 'npm run build' in verification (for a repo with no build step).
+VERIFY_BUILD="${VERIFY_BUILD:-1}"
+# 0 leaves Telegram commands to another instance; only one may read them.
+HANDLE_TELEGRAM="${HANDLE_TELEGRAM:-1}"
+# Shared by every instance: only one agent run at a time on this server.
+RUN_LOCK_FILE="${RUN_LOCK_FILE:-/tmp/coding-harness-run.lock}"
+LOG_FILE="${LOG_FILE:-/home/agent/${INSTANCE_NAME}.log}"
 OFFSET_FILE="/home/agent/.tg_offset"
 TRIGGER_LABEL="agent-ok"
 CLAUDE_TIMEOUT=1800
@@ -65,17 +78,18 @@ CLAUDE_PLANNER_MAX_USD="${CLAUDE_PLANNER_MAX_USD:-0.50}"
 CLAUDE_TRIAGE_MAX_USD="${CLAUDE_TRIAGE_MAX_USD:-0.50}"
 REVIEW_DIFF_MAX_BYTES="${REVIEW_DIFF_MAX_BYTES:-60000}"
 # Changes to these paths always go to a human, whatever the reviewer says.
-CONTROL_FILES_PATTERN='^(coding-harness\.sh|AGENTS\.md|\.github/|vercel\.json|next\.config\.js|proxy\.ts|jest\.config\.js|eslint\.config\.mjs|tsconfig\.json|package\.json|package-lock\.json|scripts/merge-gate\.sh|scripts/vps-|__tests__/coordinator-|lib/db)'
+# Override with CONTROL_FILES_PATTERN='.' to send every change to a human.
+CONTROL_FILES_PATTERN="${CONTROL_FILES_PATTERN:-^(coding-harness\.sh|AGENTS\.md|\.github/|vercel\.json|next\.config\.js|proxy\.ts|jest\.config\.js|eslint\.config\.mjs|tsconfig\.json|package\.json|package-lock\.json|scripts/merge-gate\.sh|scripts/vps-|__tests__/coordinator-|lib/db)}"
 LF_TRACE_SCRIPT="${HARNESS_DIR}/scripts/langfuse_trace.py"
 LF_TRACE_PYTHON="${LF_TRACE_PYTHON:-/home/agent/.venvs/agent-observability/bin/python}"
-RUN_METADATA_DIR="/home/agent/agent-run-metadata"
+RUN_METADATA_DIR="${RUN_METADATA_DIR:-/home/agent/agent-run-metadata}"
 LF_RUN_FILE=""
 SELF_UPDATE_INTERVAL_SECONDS="${SELF_UPDATE_INTERVAL_SECONDS:-300}"
-SELF_UPDATE_STAMP="/tmp/coding-harness-self-update.last"
+SELF_UPDATE_STAMP="/tmp/${INSTANCE_NAME}-self-update.last"
 SELF_UPDATE_LOCK="/tmp/coding-harness-self-update.lock"
 RECONCILE_INTERVAL_SECONDS="${RECONCILE_INTERVAL_SECONDS:-1800}"
-RECONCILE_STAMP="/tmp/coding-harness-reconcile.last"
-RUNNING_COORDINATOR_SCRIPT="${RUNNING_COORDINATOR_SCRIPT:-/home/agent/coding-harness.sh}"
+RECONCILE_STAMP="/tmp/${INSTANCE_NAME}-reconcile.last"
+RUNNING_COORDINATOR_SCRIPT="${RUNNING_COORDINATOR_SCRIPT:-/home/agent/${INSTANCE_NAME}.sh}"
 BUILD_CACHE_MIN_FREE_MB="${BUILD_CACHE_MIN_FREE_MB:-2048}"
 
 # env_fingerprint: one hash over every secrets file the agent must never
@@ -89,6 +103,7 @@ env_fingerprint() {
     find "$APP_DIR" -maxdepth 3 -path "$APP_DIR/node_modules" -prune -o \
       -type f -name '.env*' ! -name '*.example' -print0 2>/dev/null | sort -z | xargs -0 -r sha256sum
     sha256sum /home/agent/.env.agents 2>/dev/null
+    [ "$AGENT_ENV_FILE" != /home/agent/.env.agents ] && sha256sum "$AGENT_ENV_FILE" 2>/dev/null
   } | sha256sum | cut -d' ' -f1
 }
 
@@ -214,7 +229,7 @@ install_running_coordinator_script() {
   echo "$INSTALL_MSG"
   echo "$INSTALL_MSG" >> "$LOG_FILE"
   sync
-  (sleep 1; pm2 restart coding-harness --update-env >> "$LOG_FILE" 2>&1) &
+  (sleep 1; pm2 restart "$INSTANCE_NAME" --update-env >> "$LOG_FILE" 2>&1) &
   return 42
 }
 
@@ -530,7 +545,7 @@ github_create_issue() {
 # <time>" and close it. State survives coordinator restarts in a small JSON
 # file and is reset the moment any claude call succeeds (RC 0) — direct proof
 # the provider is reachable again.
-STALL_STATE_FILE="${STALL_STATE_FILE:-/tmp/coding-harness-stall-state.json}"
+STALL_STATE_FILE="${STALL_STATE_FILE:-/tmp/${INSTANCE_NAME}-stall-state.json}"
 STALL_THRESHOLD=3
 STALL_ISSUE_TITLE="Agent queue stalled"
 
@@ -1106,7 +1121,7 @@ verify_app() {
   local T0 T1
   TEST_RESULT="not-run"
   BUILD_RESULT="not-run"
-  if [ -d "$APP_DIR/.next" ]; then
+  if [ "$VERIFY_BUILD" = "1" ] && [ -d "$APP_DIR/.next" ]; then
     find "$APP_DIR/.next" -mindepth 1 -maxdepth 1 ! -name cache -exec rm -rf {} +
   fi
   local FREE_MB
@@ -1119,7 +1134,10 @@ verify_app() {
   T1=$(lf_now_ns)
   TEST_RESULT="$([ $RC -eq 0 ] && echo passed || echo failed)"
   lf_record "test" "$T0" "$T1" "$([ $RC -eq 0 ] && echo 1 || echo 0)" "" "" "$TEST_RESULT"
-  if [ $RC -eq 0 ]; then
+  if [ $RC -eq 0 ] && [ "$VERIFY_BUILD" != "1" ]; then
+    BUILD_RESULT="not-configured"
+    lf_record "build" "" "" "1" "" "" "$BUILD_RESULT"
+  elif [ $RC -eq 0 ]; then
     T0=$(lf_now_ns)
     (cd "$APP_DIR" && npm run build) >> "$OUT" 2>&1 || RC=1
     T1=$(lf_now_ns)
@@ -1185,10 +1203,10 @@ review_change() {
     DIFF_HEADING="The diff against main is TRUNCATED: below are the first ${REVIEW_DIFF_MAX_BYTES} of ${REVIEW_DIFF_BYTES} bytes. Every changed file:
 $(cd "$APP_DIR" && git diff --stat=200 origin/main...HEAD)
 
-Read each changed file you did not see in full in /home/agent/app before giving a verdict."
+Read each changed file you did not see in full in ${APP_DIR} before giving a verdict."
   fi
 
-  local PROMPT="You are an independent code reviewer for the AdmitDay Next.js app. You have fresh context: judge only what is in front of you.
+  local PROMPT="You are an independent code reviewer for ${APP_DESCRIPTION}. You have fresh context: judge only what is in front of you.
 
 The issue this change claims to resolve:
 Issue #${ISSUE_NUMBER}: ${ISSUE_TITLE}
@@ -1206,7 +1224,7 @@ Questions to answer:
    Also reject if the diff adds a new external service, hosted database, or paid API (including one called directly with fetch) that the issue does not name, or adds complexity the issue did not ask for, such as new configuration options or fallback paths.
 3. Does this diff touch the database/connection layer, migrations, seeding, how a secret or session is handled, or the deploy/infra config? CI has no live database, so an APPROVE here cannot confirm the change actually works at runtime — that is exactly how a runtime bug shipped before.
 
-You may read files in /home/agent/app for context. Be strict about scope: if the diff contains significant changes beyond what the issue asked for, reject it.
+You may read files in ${APP_DIR} for context. Be strict about scope: if the diff contains significant changes beyond what the issue asked for, reject it.
 
 End your response with exactly one line:
 VERDICT: APPROVE
@@ -1265,7 +1283,7 @@ plan_goal() {
   local GOAL="$1"
   local PLAN_OUT="/tmp/plan-goal.json"
 
-  local PROMPT="You are a planning agent for the AdmitDay Next.js app at /home/agent/app. You have READ-ONLY access: explore the codebase with Read/Glob/Grep to ground your plan in reality.
+  local PROMPT="You are a planning agent for ${APP_DESCRIPTION} at ${APP_DIR}. You have READ-ONLY access: explore the codebase with Read/Glob/Grep to ground your plan in reality.
 
 Owner's goal: ${GOAL}
 
@@ -1425,7 +1443,7 @@ run_triage() {
     BRANCH_STATUS="yes — branch \`${BRANCH}\` has commits ahead of main"
   fi
 
-  local PROMPT="You are triaging one GitHub issue in the AdmitDay Next.js app that just got stuck and was labeled agent-stuck. You have READ-ONLY access to /home/agent/app: use Read/Glob/Grep to check the issue against AGENTS.md (especially the \"Cost And Issue Sizing\" section) and against the product rules already encoded in the repo (guardrails, tests, design docs). Diagnose only — do not propose or make any code change.
+  local PROMPT="You are triaging one GitHub issue in ${APP_DESCRIPTION} that just got stuck and was labeled agent-stuck. You have READ-ONLY access to ${APP_DIR}: use Read/Glob/Grep to check the issue against AGENTS.md (especially the \"Cost And Issue Sizing\" section) and against the product rules already encoded in the repo (guardrails, tests, design docs). Diagnose only — do not propose or make any code change.
 
 Issue #${ISSUE_NUMBER}: ${ISSUE_TITLE}
 
@@ -1613,7 +1631,7 @@ except Exception:
   git checkout -b "$BRANCH" >> "$LOG_FILE" 2>&1
   rm -f "$CLAUDE_OUT" "$VERIFY_OUT"
 
-  local BRIEF="You are fixing a GitHub issue in the AdmitDay Next.js app.
+  local BRIEF="You are fixing a GitHub issue in ${APP_DESCRIPTION}.
 
 Issue #${ISSUE_NUMBER}: ${ISSUE_TITLE}
 
@@ -1623,12 +1641,12 @@ Issue comments:
 ${ISSUE_COMMENTS}
 
 Instructions:
-- Work in /home/agent/app on branch ${BRANCH} (already checked out). Read /home/agent/app/AGENTS.md first and follow its house rules.
+- Work in ${APP_DIR} on branch ${BRANCH} (already checked out). Read ${APP_DIR}/AGENTS.md first and follow its house rules.
 - Fix the issue. Stay strictly within its scope — an independent reviewer will reject scope creep. Add tests for your change in __tests__/ (add, don't overwrite existing tests).
 - While working, run only the tests for what you changed ('npx jest __tests__/<file>') and 'npx tsc --noEmit'. Run the full 'npm test' once before committing. Do NOT run 'npm run build': the coordinator runs the full test suite and the build after you finish and will send you any failure.
 - Every turn re-sends the whole conversation, so save turns: when tool calls do not depend on each other, make them together in one turn (read every file you need at once; run 'npx jest __tests__/<file> && npx tsc --noEmit' as one Bash call). Make all your edits to a file in one turn where you can, and do not re-read a file just to check an edit: the Edit result already shows it.
 - Solve the issue with the infrastructure the app already has (listed in AGENTS.md). Do not add a new external service, hosted database, or paid API unless the issue names it.
-- Commit your work: cd /home/agent/app && git add -A && git commit -m \"${COMMIT_TITLE}\"
+- Commit your work: cd ${APP_DIR} && git add -A && git commit -m \"${COMMIT_TITLE}\"
 - Never modify data/schools.json.
 - Never push, never merge, never switch branches.
 - End with a short summary of what you changed and why (it becomes the pull request description)."
@@ -1817,7 +1835,7 @@ Diagnose why this failed before changing anything else. Then fix it, run the tes
         } | sort -u | grep -v '^$'
       )
       [ -z "$RETRY_TOUCHED" ] && RETRY_TOUCHED="(no files changed yet)"
-      PROMPT="You are fixing a GitHub issue in the AdmitDay Next.js app. A previous attempt on this same issue just failed. This is a FRESH session with no memory of that attempt's exploration, so this brief is self-contained — read it instead of assuming shared context.
+      PROMPT="You are fixing a GitHub issue in ${APP_DESCRIPTION}. A previous attempt on this same issue just failed. This is a FRESH session with no memory of that attempt's exploration, so this brief is self-contained — read it instead of assuming shared context.
 
 Issue #${ISSUE_NUMBER}: ${ISSUE_TITLE}
 
@@ -1830,12 +1848,12 @@ Files already changed on branch ${BRANCH} (inspect with git diff/git log before 
 ${RETRY_TOUCHED}
 
 Instructions:
-- Work in /home/agent/app on branch ${BRANCH} (already checked out). Read /home/agent/app/AGENTS.md first and follow its house rules.
+- Work in ${APP_DIR} on branch ${BRANCH} (already checked out). Read ${APP_DIR}/AGENTS.md first and follow its house rules.
 - Fix the issue. Stay strictly within its scope — an independent reviewer will reject scope creep. Add tests for your change in __tests__/ (add, don't overwrite existing tests).
 - While working, run only the tests for what you changed ('npx jest __tests__/<file>') and 'npx tsc --noEmit'. Run the full 'npm test' once before committing. Do NOT run 'npm run build': the coordinator runs the full test suite and the build after you finish and will send you any failure.
 - Every turn re-sends the whole conversation, so save turns: when tool calls do not depend on each other, make them together in one turn (read every file you need at once; run 'npx jest __tests__/<file> && npx tsc --noEmit' as one Bash call). Make all your edits to a file in one turn where you can, and do not re-read a file just to check an edit: the Edit result already shows it.
 - Solve the issue with the infrastructure the app already has (listed in AGENTS.md). Do not add a new external service, hosted database, or paid API unless the issue names it.
-- Commit your work: cd /home/agent/app && git add -A && git commit -m \"${COMMIT_TITLE}\"
+- Commit your work: cd ${APP_DIR} && git add -A && git commit -m \"${COMMIT_TITLE}\"
 - Never modify data/schools.json.
 - Never push, never merge, never switch branches.
 - End with a short summary of what you changed and why (it becomes the pull request description)."
@@ -2010,11 +2028,13 @@ chmod +x /home/agent/notify.sh
 
 telegram "Coordinator started, watching for ${TRIGGER_LABEL} issues (PR flow — never pushes to main). Commands: /issue <title>, /goal <goal>"
 
+exec 8>"$RUN_LOCK_FILE"
+
 while true; do
   maybe_self_update_or_exit
   maybe_reconcile_open_prs
   advance_one_behind_pr || log "Advance: pass errored, continuing"
-  handle_telegram_commands
+  [ "$HANDLE_TELEGRAM" = "1" ] && handle_telegram_commands
 
   ISSUE_NUMBERS=$(curl -sL \
     -H "Authorization: token ${GITHUB_TOKEN}" \
@@ -2033,8 +2053,12 @@ except Exception:
 
   BILLING_HALT=0
   for NUMBER in $ISSUE_NUMBERS; do
+    # One agent run at a time across every instance on this server. The lock
+    # is on fd 8, opened once before the loop, and released right after.
+    flock 8
     run_agent "$NUMBER"
     RUN_AGENT_RC=$?
+    flock -u 8
     if [ "$RUN_AGENT_RC" -eq 75 ]; then
       BILLING_HALT=1
       log "Provider halt: leaving the rest of the queue untouched. Re-checking later."
