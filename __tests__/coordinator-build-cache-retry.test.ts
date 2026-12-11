@@ -107,6 +107,7 @@ exit 0
     const script = `
 set +e
 APP_DIR="${appDir}"
+VERIFY_BUILD="1"
 BUILD_CACHE_MIN_FREE_MB=0
 LOG_FILE="${logFile}"
 log() { echo "[ts] $1" | tee -a "$LOG_FILE" >/dev/null; }

@@ -81,7 +81,7 @@ describe('coding-harness.sh PR flow', () => {
   })
 
   it('writes a sanitized run metadata artifact for every Langfuse trace', () => {
-    expect(coordinatorSource).toContain('RUN_METADATA_DIR="/home/agent/agent-run-metadata"')
+    expect(coordinatorSource).toContain('RUN_METADATA_DIR="${RUN_METADATA_DIR:-/home/agent/agent-run-metadata}"')
     expect(coordinatorSource).toContain('LF_METADATA_DIR="$RUN_METADATA_DIR"')
     expect(coordinatorSource).toContain('metadata_file')
   })
@@ -96,7 +96,7 @@ describe('coding-harness.sh PR flow', () => {
     expect(coordinatorSource).toContain('self_update_from_main()')
     expect(coordinatorSource).toContain('git fetch --quiet origin main')
     expect(coordinatorSource).toContain('git pull --ff-only --quiet origin main')
-    expect(coordinatorSource).toContain('pm2 restart coding-harness --update-env')
+    expect(coordinatorSource).toContain('pm2 restart "$INSTANCE_NAME" --update-env')
     expect(coordinatorSource).toContain('if [ "$BRANCH" != "main" ]; then')
     expect(coordinatorSource).toContain('git status --porcelain --untracked-files=no')
     expect(coordinatorSource).toContain('maybe_self_update_or_exit')

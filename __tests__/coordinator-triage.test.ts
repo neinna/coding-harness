@@ -227,6 +227,8 @@ ISSUE_BODY="Test body"
 BRANCH="task-214-test"
 CLAUDE_TRIAGE_MAX_USD="0.50"
 CLAUDE_TRIAGE_MODEL="claude-sonnet-5-5"
+APP_DIR="/home/agent/app"
+APP_DESCRIPTION="the AdmitDay Next.js app"
 LOG_FILE="${path.join(dir, 'log.txt')}"
 
 lf_now_ns() { echo 0; }

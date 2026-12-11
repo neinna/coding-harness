@@ -117,6 +117,7 @@ LOG_FILE="${logFile}"
 PM2_LOG="${pm2Log}"
 REPO_SCRIPT_OVERRIDE="${repoScript}"
 RUNNING_COORDINATOR_SCRIPT="${runningScript}"
+INSTANCE_NAME="coding-harness"
 log() { echo "[ts] $1" | tee -a "$LOG_FILE" >/dev/null; }
 pm2() { echo "pm2 $*" >> "$PM2_LOG"; }
 ${fnBody.replace('local REPO_SCRIPT="$HARNESS_DIR/coding-harness.sh"', 'local REPO_SCRIPT="$REPO_SCRIPT_OVERRIDE"')}
@@ -202,6 +203,7 @@ LOG_FILE="${logFile}"
 PM2_LOG="${pm2Log}"
 REPO_SCRIPT_OVERRIDE="${repoScript}"
 RUNNING_COORDINATOR_SCRIPT="${runningScript}"
+INSTANCE_NAME="coding-harness"
 log() { echo "[ts] $1" | tee -a "$LOG_FILE" >/dev/null; }
 pm2() { echo "pm2 $*" >> "$PM2_LOG"; }
 mv() { return 1; }
@@ -236,6 +238,7 @@ LOG_FILE="${logFile}"
 PM2_LOG="${pm2Log}"
 REPO_SCRIPT_OVERRIDE="${repoScript}"
 RUNNING_COORDINATOR_SCRIPT="${runningScript}"
+INSTANCE_NAME="coding-harness"
 log() { :; }
 pm2() { echo "pm2 $*" >> "$PM2_LOG"; }
 ${fnBody.replace('local REPO_SCRIPT="$HARNESS_DIR/coding-harness.sh"', 'local REPO_SCRIPT="$REPO_SCRIPT_OVERRIDE"')}

@@ -35,6 +35,7 @@ The harness never pushes to `main` and never merges. The app's own merge gate de
 | `__tests__/` | Jest tests that run the script's functions in throwaway git repos |
 | `docs/agent-pipeline.md` | Operating notes: session discipline, cost gates, merge gates, routing roadmap |
 | `.env.agents.example` | Every setting, with defaults |
+| `AGENTS.md` | Rules for any agent changing this repo |
 
 ## Running it
 
@@ -52,6 +53,24 @@ pm2 start /home/agent/coding-harness.sh --name coding-harness --interpreter bash
 `APP_DIR` is the app the agent builds. `HARNESS_DIR` is this repo. Every five minutes the harness fast-forwards `HARNESS_DIR` from `main` and installs a changed script over the running copy, checking it with `bash -n` first. It then restarts itself.
 
 Requirements: Linux (it uses GNU `timeout`), `bash`, `git`, `curl`, `python3`, Node 20, the Claude Code CLI and PM2.
+
+## Improving the harness itself
+
+A second instance, `coding-harness-self`, builds this repo from its own `agent-ok` issues. It is the same script with different settings in `AGENT_ENV_FILE`:
+
+```bash
+source /home/agent/.env.agents
+GITHUB_REPO=neinna/coding-harness
+APP_DIR=/home/agent/harness-work           # its own checkout, never the running copy
+INSTANCE_NAME=coding-harness-self          # PM2 name, log, script copy and state files
+APP_DESCRIPTION='the coding-harness repo (a bash coding agent with Jest tests)'
+CONTROL_FILES_PATTERN='.'                  # every change goes to a human
+VERIFY_BUILD=0                             # no build step here
+HANDLE_TELEGRAM=0
+RUN_METADATA_DIR=/home/agent/agent-run-metadata-self
+```
+
+Every PR it opens is labeled `needs-you` and is never auto-merged. Branch protection on `main` requires an approving review, and the bot account can't approve its own PRs. Only one agent run happens at a time across both instances (a shared `flock`). The rules for changing the harness are in [AGENTS.md](AGENTS.md).
 
 ## Tests
 
