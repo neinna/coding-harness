@@ -1,5 +1,6 @@
 import * as fs from 'fs'
 import * as path from 'path'
+import { spawnSync } from 'child_process'
 
 // Moved from AdmitDay's schools.test.ts when the harness got its own repo.
 
@@ -96,7 +97,16 @@ describe('coding-harness.sh PR flow', () => {
     expect(coordinatorSource).toContain('self_update_from_main()')
     expect(coordinatorSource).toContain('git fetch --quiet origin main')
     expect(coordinatorSource).toContain('git pull --ff-only --quiet origin main')
-    expect(coordinatorSource).toContain('pm2 restart "$INSTANCE_NAME" --update-env')
+    const start = coordinatorSource.indexOf('maybe_self_update_or_exit() {')
+    expect(start).toBeGreaterThan(-1)
+    const fnBody = coordinatorSource.slice(start, coordinatorSource.indexOf('\n}\n', start) + 3)
+    const result = spawnSync(
+      'bash',
+      ['-c', `self_update_from_main() { return 42; }\n${fnBody}\nmaybe_self_update_or_exit\necho REACHED_NEXT_LINE\n`],
+      { encoding: 'utf-8' }
+    )
+    expect(result.status).toBe(0)
+    expect(result.stdout).not.toContain('REACHED_NEXT_LINE')
     expect(coordinatorSource).toContain('if [ "$BRANCH" != "main" ]; then')
     expect(coordinatorSource).toContain('git status --porcelain --untracked-files=no')
     expect(coordinatorSource).toContain('maybe_self_update_or_exit')

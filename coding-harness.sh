@@ -216,7 +216,7 @@ install_running_coordinator_script() {
   # changed (the mv above ran and PM2 was already serving the new script)
   # but this "installed" line never landed in the log. The moment mv lands,
   # /home/agent/coding-harness.sh already has the new content, and
-  # anything reacting to that — our own `pm2 restart` below included — can
+  # anything reacting to that — PM2's restart after this process exits included — can
   # tear this process down before it finishes writing. `log()` pipes through
   # `echo | tee`, which forks two more processes and does not write until
   # both are scheduled and run; that scheduling delay is exactly the kind of
@@ -225,11 +225,10 @@ install_running_coordinator_script() {
   # redirection needs no fork — and force it to disk with `sync` before
   # anything else runs, so the write is done before a restart can pre-empt
   # it.
-  local INSTALL_MSG="[$(date '+%Y-%m-%d %H:%M:%S')] Self-update: installed coding-harness.sh (blob ${OLD_HASH} -> ${NEW_HASH}) over the running copy, restarting coordinator under PM2"
+  local INSTALL_MSG="[$(date '+%Y-%m-%d %H:%M:%S')] Self-update: installed coding-harness.sh (blob ${OLD_HASH} -> ${NEW_HASH}) over the running copy, exiting so PM2 restarts it on the new script"
   echo "$INSTALL_MSG"
   echo "$INSTALL_MSG" >> "$LOG_FILE"
   sync
-  (sleep 1; pm2 restart "$INSTANCE_NAME" --update-env >> "$LOG_FILE" 2>&1) &
   return 42
 }
 

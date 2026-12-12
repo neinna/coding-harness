@@ -133,7 +133,7 @@ echo "RC=$?"
     }
   }
 
-  it('installs a differing, syntactically valid repo script over the running one and restarts pm2', () => {
+  it('installs a differing, syntactically valid repo script over the running one and returns 42 without calling pm2', () => {
     fs.writeFileSync(runningScript, '#!/bin/bash\necho old\n')
     fs.writeFileSync(repoScript, '#!/bin/bash\necho new\n')
 
@@ -141,7 +141,7 @@ echo "RC=$?"
 
     expect(result.rc).toBe(42)
     expect(fs.readFileSync(runningScript, 'utf-8')).toBe('#!/bin/bash\necho new\n')
-    expect(result.pm2).toContain('restart coding-harness')
+    expect(result.pm2).toBe('')
     expect(result.log).toMatch(/installed coding-harness\.sh/i)
   })
 
@@ -251,7 +251,7 @@ echo "RC=$?"
     expect(rc).toBe(42)
     const logged = fs.readFileSync(logFile, 'utf-8')
     expect(logged).toMatch(/installed coding-harness\.sh/i)
-    expect(logged).toMatch(/restarting coordinator under PM2/i)
+    expect(logged).toMatch(/exiting so PM2 restarts it on the new script/i)
   })
 
   it('writes the "installed" line without piping through an extra tee process', () => {
