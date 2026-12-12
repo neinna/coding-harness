@@ -114,16 +114,14 @@ If any of these fail, escalate the task to a stronger model or a human review pa
 - The reviewer model defaults to `claude-opus-5-5`, different from the implementer.
 - To release an escalated PR: review it, remove `needs-you`, add `ai-approved`.
 
-## Planned Observability
+## Observability
 
-The next instrumentation step is Langfuse Cloud, with keys stored on the VPS:
-
-- Log every agent run.
-- Capture model, provider, latency, tokens, cost, issue number, branch, verification result, reviewer verdict, and final PR result.
-- Compare model tiers against the same written success criteria.
-- Route future tasks from the plan output, not keyword matching.
-
-That turns the coding agent from a black box into an evalable system.
+- Every run writes one Langfuse trace through `scripts/langfuse_trace.py`. The harness pipes the run's data to it as JSON on stdin. It always exits 0, so a Langfuse outage never fails a run.
+- The trace carries: issue number, issue title, branch, repo, outcome, attempts, the GitHub label applied, start and end time, latency, and the models used.
+- Each phase is a span. `implement` (and `review`) carry model, input/output/cache tokens, cost in USD and attempt number. `test` and `build` carry whether they passed. A `run-total` span covers the whole run. If no phase data arrives, one `run` span covers the run instead.
+- Agent-run traces get three scores: `outcome`, `merged` and `attempt`. Reconcile sweeps are traced as `agent-reconcile` and carry no scores.
+- Privacy: only those fields are sent. No prompt text, diff, file contents, agent output or issue body ever leaves the server. The issue title is sent on purpose so a trace can be identified.
+- If `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` are unset, nothing is sent.
 
 ## Model Analytics And Routing Roadmap
 
