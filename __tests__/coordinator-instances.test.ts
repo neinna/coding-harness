@@ -83,8 +83,23 @@ describe('instance settings', () => {
     expect(self.RUN_LOCK_FILE).toBe('/tmp/coding-harness-run.lock')
   })
 
-  it('restarts its own PM2 process after a self-update', () => {
-    expect(extractFunction('install_running_coordinator_script')).toContain('pm2 restart "$INSTANCE_NAME" --update-env')
+  it('exits 0 after a self-update install so PM2 autorestart starts the new script once', () => {
+    const script = `
+self_update_from_main() { return 42; }
+${extractFunction('maybe_self_update_or_exit')}
+maybe_self_update_or_exit
+echo "REACHED_NEXT_LINE"
+`
+    let status = 0
+    let out = ''
+    try {
+      out = execFileSync('bash', ['-c', script], { encoding: 'utf-8' })
+    } catch (e: any) {
+      status = e.status
+    }
+    expect(status).toBe(0)
+    expect(out).not.toContain('REACHED_NEXT_LINE')
+    expect(source).not.toContain('pm2 restart')
   })
 
   it('reads its settings from AGENT_ENV_FILE, defaulting to the shared env file', () => {
