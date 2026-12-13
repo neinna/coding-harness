@@ -37,6 +37,11 @@ const SHOWN = [
   'INSTANCE_NAME',
   'APP_DESCRIPTION',
   'VERIFY_BUILD',
+  'VERIFY_TEST_CMD',
+  'VERIFY_BUILD_CMD',
+  'HARNESS_MODE',
+  'REVIEW_LABEL',
+  'REVIEW_RULES_FILE',
   'HANDLE_TELEGRAM',
   'RUN_LOCK_FILE',
   'LOG_FILE',
@@ -62,6 +67,11 @@ describe('instance settings', () => {
       INSTANCE_NAME: 'coding-harness',
       APP_DESCRIPTION: 'the AdmitDay Next.js app',
       VERIFY_BUILD: '1',
+      VERIFY_TEST_CMD: 'npm test',
+      VERIFY_BUILD_CMD: 'npm run build',
+      HARNESS_MODE: 'build',
+      REVIEW_LABEL: 'harness-review',
+      REVIEW_RULES_FILE: 'AGENTS.md',
       HANDLE_TELEGRAM: '1',
       RUN_LOCK_FILE: '/tmp/coding-harness-run.lock',
       LOG_FILE: '/home/agent/coding-harness.log',
@@ -114,7 +124,7 @@ echo "REACHED_NEXT_LINE"
 })
 
 describe('verify_app with VERIFY_BUILD', () => {
-  function verify(verifyBuild: string): { rc: number; calls: string } {
+  function verify(verifyBuild: string, cmds = ''): { rc: number; calls: string } {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'coord-verify-'))
     const calls = path.join(dir, 'npm-calls')
     const out = path.join(dir, 'verify.out')
@@ -122,6 +132,7 @@ describe('verify_app with VERIFY_BUILD', () => {
     const script = `
 APP_DIR="${dir}"
 VERIFY_BUILD="${verifyBuild}"
+${cmds}
 BUILD_CACHE_MIN_FREE_MB=0
 LOG_FILE="${path.join(dir, 'log')}"
 log() { :; }
@@ -150,6 +161,23 @@ echo "RC=$? BUILD_RESULT=$BUILD_RESULT"
     const { rc, calls } = verify('0')
     expect(rc).toBe(0)
     expect(calls).toContain('npm test')
+    expect(calls).not.toContain('npm run build')
+  })
+
+  it("runs the repo's own commands from VERIFY_TEST_CMD and VERIFY_BUILD_CMD", () => {
+    const { rc, calls } = verify('1', 'VERIFY_TEST_CMD="npm run lint && npm test -- --ci"\nVERIFY_BUILD_CMD="npm run build:prod"')
+    expect(rc).toBe(0)
+    expect(calls.trim().split('\n')).toEqual(['npm run lint', 'npm test -- --ci', 'npm run build:prod'])
+  })
+
+  it('still runs the default commands when they are set to empty', () => {
+    const { calls } = verify('1', 'VERIFY_TEST_CMD=""\nVERIFY_BUILD_CMD=""')
+    expect(calls.trim().split('\n')).toEqual(['npm test', 'npm run build'])
+  })
+
+  it('fails when the configured test command fails, and skips the build', () => {
+    const { rc, calls } = verify('1', 'VERIFY_TEST_CMD="false"')
+    expect(rc).toBe(1)
     expect(calls).not.toContain('npm run build')
   })
 })
