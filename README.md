@@ -72,6 +72,41 @@ RUN_METADATA_DIR=/home/agent/agent-run-metadata-self
 
 Every PR it opens is labeled `needs-you` and is never auto-merged. Branch protection on `main` requires an approving review, and the bot account can't approve its own PRs. Only one agent run happens at a time across both instances (a shared `flock`). The rules for changing the harness are in [AGENTS.md](AGENTS.md).
 
+## Adding a review-only repo
+
+A review-only instance builds nothing. It reviews pull requests that a person will merge, and posts the review as a comment. It runs on [MMC](https://github.com/neinna/mmc-joomla-template)'s human-tier PRs, which that repo's merge gate labels `harness-review`.
+
+On every poll it lists the open PRs carrying `REVIEW_LABEL`. For each one whose head commit it hasn't reviewed yet, it reads the diff and the repo's `AGENTS.md` from `main`. It gives both to `CLAUDE_REVIEW_MODEL`, with no tools, and keeps one comment on the PR, marked `<!-- harness-review -->`. That comment holds findings with file and line, broken rules, risks and a one-line `VERDICT:`. A new commit on the PR edits the same comment. If the review fails, the comment says so, and the harness tries again on the next commit.
+
+It never merges and never approves through GitHub's review API. It never pushes, labels or checks the repo out. It runs no build or test step, and skips reconcile, advance, Telegram and the `agent-ok` queue. Reviews share the run lock with the other instances.
+
+To add one:
+
+1. Give it a GitHub token that can read the repo and comment on its pull requests. For a fine-grained token: Contents read, Pull requests read and write, Issues read and write, Metadata read.
+2. Write its env file, for example `/home/agent/.env.agents.mmc`. Keep it at `chmod 600`, outside any repo:
+
+   ```bash
+   source /home/agent/.env.agents
+   HARNESS_MODE=review-only
+   GITHUB_REPO=neinna/mmc-joomla-template
+   GITHUB_TOKEN=...                           # the token from step 1
+   INSTANCE_NAME=coding-harness-mmc-review    # PM2 name, log, script copy and state files
+   APP_DESCRIPTION='the Manhattan Meditation Center Joomla template'
+   HANDLE_TELEGRAM=0
+   APP_DIR=/home/agent/app                    # unused in review-only; never checked out
+   # Optional: REVIEW_LABEL=harness-review  REVIEW_RULES_FILE=AGENTS.md
+   ```
+
+3. Start it under PM2 with the same script:
+
+   ```bash
+   cp /home/agent/coding-harness/coding-harness.sh /home/agent/coding-harness-mmc-review.sh
+   AGENT_ENV_FILE=/home/agent/.env.agents.mmc pm2 start /home/agent/coding-harness-mmc-review.sh \
+     --name coding-harness-mmc-review --interpreter bash
+   ```
+
+A repo that the harness builds sets its own verify commands instead: `VERIFY_TEST_CMD` and `VERIFY_BUILD_CMD` (`npm test` and `npm run build` by default), or `VERIFY_BUILD=0` for no build step.
+
 ## Tests
 
 ```bash

@@ -8,7 +8,7 @@ This repo is the harness that runs on a live server. Whatever merges to `main` i
 
 - GitHub `main` is the code truth. Local checkouts are caches.
 - `coding-harness.sh` is the harness. `scripts/langfuse_trace.py` sends one trace per run. `__tests__/` holds the tests. `docs/agent-pipeline.md` holds the operating notes.
-- The harness serves two instances on one server. The default instance builds AdmitDay (`APP_DIR=/home/agent/app`, `GITHUB_REPO=neinna/AdmitDay`). A second instance, `coding-harness-self`, builds this repo. It sets its own values through `AGENT_ENV_FILE`.
+- The harness serves two instances on one server. The default instance builds AdmitDay (`APP_DIR=/home/agent/app`, `GITHUB_REPO=neinna/AdmitDay`). A second instance, `coding-harness-self`, builds this repo. It sets its own values through `AGENT_ENV_FILE`. An instance with `HARNESS_MODE=review-only` builds nothing and only comments reviews on another repo's PRs (README, "Adding a review-only repo").
 
 ## Core Rules
 
